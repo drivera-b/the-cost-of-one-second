@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+message: "If you use this work, please cite the accompanying research report."
+title: "The Cost of One Second"
+type: software
+license: MIT
+authors:
+  - family-names: Rivera
+    given-names: Daniel
+  - family-names: Sim
+    given-names: Youngjae
+repository-code: "https://github.com/drivera-b/the-cost-of-one-second"
+preferred-citation:
+  type: report
+  title: "The Cost of One Second: Order-book prediction and execution timing after BTC price jumps"
+  authors:
+    - family-names: Rivera
+      given-names: Daniel
+    - family-names: Sim
+      given-names: Youngjae
+  year: 2026
+  url: "https://github.com/drivera-b/the-cost-of-one-second/blob/main/paper/the-cost-of-one-second.pdf"

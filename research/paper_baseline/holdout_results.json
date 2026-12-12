@@ -1,0 +1,54 @@
+{
+  "scored_at_utc": "2026-12-11T20:10:04.051737+00:00",
+  "holdout_file_sha256": {
+    "2026-09-01": "d458e7dbc10aa0b626379c0a9904a43efe6fe49587de47dfba9b79d0ca892055",
+    "2026-10-01": "c40e1dffc1101944e27ab02f719ff5eb07b2305a09a6a5bdf1782e2856bb6080",
+    "2026-11-01": "9ce90899c3c354c6dadaf0bb6410a041f3c56cc8cff6c5669c34ac5fc1f072f6"
+  },
+  "daily": [
+    {
+      "session": "2026-09-01",
+      "quote_rows": 600685,
+      "observations": 29727,
+      "realized_up_rate": 0.5388703871900965,
+      "model_brier": 0.1174926520663598,
+      "half_brier": 0.25,
+      "training_rate_brier": 0.2504106072409155,
+      "relative_reduction_vs_half": 0.5300293917345609,
+      "relative_reduction_vs_training_rate": 0.5308000193724932
+    },
+    {
+      "session": "2026-10-01",
+      "quote_rows": 595066,
+      "observations": 28253,
+      "realized_up_rate": 0.5081584256539129,
+      "model_brier": 0.1158632506061604,
+      "half_brier": 0.25,
+      "training_rate_brier": 0.25010565632984844,
+      "relative_reduction_vs_half": 0.5365469975753584,
+      "relative_reduction_vs_training_rate": 0.5367427818051594
+    },
+    {
+      "session": "2026-11-01",
+      "quote_rows": 411534,
+      "observations": 7278,
+      "realized_up_rate": 0.4476504534212696,
+      "model_brier": 0.09096008965315945,
+      "half_brier": 0.25,
+      "training_rate_brier": 0.2495048493368653,
+      "relative_reduction_vs_half": 0.6361596413873623,
+      "relative_reduction_vs_training_rate": 0.6354375881073517
+    }
+  ],
+  "pooled": {
+    "session": "POOLED",
+    "quote_rows": 1607285,
+    "observations": 65258,
+    "realized_up_rate": 0.5154004106776181,
+    "model_brier": 0.11382812865622946,
+    "half_brier": 0.25,
+    "training_rate_brier": 0.250177564792234,
+    "relative_reduction_vs_half": 0.5446874853750822,
+    "relative_reduction_vs_training_rate": 0.5450106457357167
+  }
+}

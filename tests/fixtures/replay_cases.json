@@ -1,0 +1,34 @@
+{
+  "description": "Synthetic quote records for as-of and eligibility tests. Prices are per BTC; sizes are BTC; time is integer microseconds relative to a toy session.",
+  "order_size_btc": 0.01,
+  "max_quote_age_us": 250000,
+  "cases": [
+    {
+      "id": "last_quote_by_each_decision",
+      "decision_at_us": 2000000,
+      "quotes": [
+        {"received_at_us": 1990000, "bid": 10000.00, "ask": 10000.01, "bid_size": 1.0, "ask_size": 1.0},
+        {"received_at_us": 2990000, "bid": 9997.00, "ask": 9997.01, "bid_size": 1.0, "ask_size": 1.0},
+        {"received_at_us": 3000001, "bid": 10025.00, "ask": 10025.01, "bid_size": 1.0, "ask_size": 1.0}
+      ],
+      "expected": {"pair_valid": true, "ask_now": 10000.01, "ask_wait": 9997.01, "wait_minus_now_usdt": -0.03}
+    },
+    {
+      "id": "one_second_quote_is_stale",
+      "decision_at_us": 2000000,
+      "quotes": [
+        {"received_at_us": 1990000, "bid": 10000.00, "ask": 10000.01, "bid_size": 1.0, "ask_size": 1.0}
+      ],
+      "expected": {"pair_valid": false, "exclusion_reason": "stale_wait"}
+    },
+    {
+      "id": "not_enough_displayed_size",
+      "decision_at_us": 2000000,
+      "quotes": [
+        {"received_at_us": 1990000, "bid": 10000.00, "ask": 10000.01, "bid_size": 1.0, "ask_size": 1.0},
+        {"received_at_us": 2990000, "bid": 9997.00, "ask": 9997.01, "bid_size": 1.0, "ask_size": 0.001}
+      ],
+      "expected": {"pair_valid": false, "exclusion_reason": "insufficient_wait_size"}
+    }
+  ]
+}

@@ -1,0 +1,200 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[letterpaper,left=1.02in,right=1.02in,top=.98in,bottom=.89in]{geometry}
+\usepackage{booktabs,amsmath,graphicx}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={The Cost of One Second},pdfauthor={Daniel Rivera and Youngjae Sim}}
+\setlength{\parskip}{.25em}
+\setlength{\parindent}{1.15em}
+\title{\LARGE The Cost of One Second\\[.4em]
+  \large Order-book prediction and execution timing after BTC price jumps}
+\author{\textnormal{Daniel Rivera}\qquad\textnormal{Youngjae Sim}\\[.7em]
+  \normalsize University of California, Berkeley\\[-.15em]
+  \normalsize IEOR 198: Introduction to Quantitative Finance}
+\date{December 2026}
+\begin{document}
+\maketitle
+
+\begin{abstract}
+
+Following a jump in the price of Bitcoin, should you buy now at the best ask or wait one second? Using historical Binance BTC/USDT spot data, we tested that decision separately from forecasting the next midpoint move. A logistic regression based on queue imbalance achieved a lower held-out Brier score (0.11383) than a 50/50 prediction (0.25000). Across 37 held-out jumps, a fixed rule for buying 0.01 BTC saved an average of 0.117 basis points versus always buying immediately and 0.194 versus always waiting. Adding 50 ms to both purchase times reduced the savings on the same 36 eligible jumps, but the rule still beat both benchmarks on the holdout. On validation, the delayed rule cost more than always waiting. The replay measures quoted purchase costs, not verified fills or trading profits.
+
+\medskip\noindent\textbf{Keywords:} order-book imbalance, execution timing, market microstructure, Bitcoin
+
+\end{abstract}
+
+\section{Introduction}
+
+A model can get the next midpoint move right without telling us whether waiting will get us a better price. The next move need not come one second later, and the midpoint is not the price we pay. Instead, we compare the displayed asks at the two buy times.
+
+We first adapt Gould and Bonart's queue-imbalance model and Table 5 scoring to BTC \cite{source1}. We then test a separate execution rule against two fixed alternatives on the same events. Recent work also tests fixed delayed entry for equity forecasts \cite{source2}. Here the decision is whether to add a one-second wait after a jump, with the purchase size and the set of events held constant.
+
+\section{Data}
+
+We use timestamped best bid and ask prices and displayed BTC sizes from Tardis's Binance spot quote archives \cite{source3}. We sequence quotes by the archive's receipt time. The sample is 18 first-of-month UTC sessions: 12 development dates from June 2025 through May 2026, June through August 2026 for validation, and September 1, October 1, and November 1, 2026 as the test dates.
+
+The prediction sample uses ordinary quote updates and contains 414,930 development labels and 65,258 held-out labels. The execution sample uses only qualifying jumps: 446 eligible development pairs, 92 validation pairs, and 37 held-out pairs. The larger prediction sample is not the number of trade comparisons.
+
+\clearpage
+
+\section{Methods}
+
+\subsection{Predict the next distinct midpoint move}
+
+The midpoint is the average of the best bid and ask prices. Queue imbalance compares the BTC size at those two quotes, with bid size \(q_t^b\) and ask size \(q_t^a\):
+
+\begin{equation} I_t = \frac{q_t^{b}-q_t^{a}}{q_t^{b}+q_t^{a}}, \end{equation}
+
+When a valid midpoint changes, we save the imbalance from the latest received quote at that moment. A size-only update does not change the saved feature. The next distinct midpoint move supplies the label: 1 for up, 0 for down. An unfinished example is discarded across invalid quotes, UTC day boundaries, or gaps longer than one second between quote updates. For tied receipt timestamps, the last update in source order wins.
+
+We fit an unpenalized logistic regression on development dates. Unlike the reference paper's random partition \cite{source1}, we hold out later sessions. We use Brier error, the mean squared difference between the forecast probability and the 0-or-1 outcome. The two constant forecasts are 0.50 and the development up-move rate of 0.49504. Both are fixed before the test.
+
+\subsection{Compare buying now and waiting one second}
+
+At each whole UTC second t, we flag an upward midpoint change of at least 5 basis points over the prior second. Candidates are spaced at least 30 seconds apart before we check purchase eligibility. For each candidate, we use the latest quote received at or before each purchase cutoff. Both asks must be no more than 250 ms old and display at least 0.01 BTC.
+
+\begin{equation} C_{\mathrm{wait}}-C_{\mathrm{now}} = 0.01\,\bigl(a_{t+1\mathrm{s}}-a_t\bigr). \end{equation}
+
+Here \(a_t\) is the best ask at the cutoff. A negative value means waiting is cheaper. The regression target is the ask difference per BTC divided by the midpoint at t and multiplied by 10,000 to give basis points. The only inputs are spread in basis points and queue imbalance at t. We fit ridge regression with penalty 1, standardizing both inputs on development data only. The policy waits only if the fitted cost difference is negative. We froze the fitted rule before scoring the test dates.
+
+For the delay check, move the two quote cutoffs to 50 ms and 1,050 ms after t. Keep the original timing decisions and compare the two delay settings on the intersection of eligible events. We measure savings as the fixed policy's cost minus the timing rule's cost; positive savings favor the rule.
+
+\subsection{A worked quote pair}
+
+In the synthetic example in Appendix A, the available ask is 100,060.01 USDT/BTC at the first cutoff and 100,045.01 one second later. Both quotes display enough size. The second purchase would cost 0.1500 USDT less for 0.01 BTC. The example illustrates the calculation and does not enter any empirical result.
+
+\clearpage
+
+\section{Results}
+
+\subsection{Queue imbalance improves the probability forecast}
+
+The logistic forecast had lower Brier error than both constant forecasts on each held-out date. Pooled holdout error was 54.5\% below the 50/50 reference. This is a reduction in probability error, not a gain in trading returns or percentage-point classification accuracy.
+
+\begin{table}[!ht]
+
+\centering
+
+\caption{Brier error by evaluation period. Lower values are better.}
+
+\small
+
+\begin{tabular}{@{}lrrrr@{}}
+
+\toprule
+
+Evaluation & Moves & Logistic & 50/50 & Training rate\\
+
+\midrule
+
+Validation, pooled & 85,701 & 0.12971 & 0.25000 & 0.24989\\
+
+2026-09-01 & 29,727 & 0.11749 & 0.25000 & 0.25041\\
+
+2026-10-01 & 28,253 & 0.11586 & 0.25000 & 0.25011\\
+
+2026-11-01 & 7,278 & 0.09096 & 0.25000 & 0.24950\\
+
+\textbf{Holdout, pooled} & \textbf{65,258} & \textbf{0.11383} & \textbf{0.25000} & \textbf{0.25018}\\
+
+\bottomrule
+
+\end{tabular}
+
+\end{table}
+
+\subsection{A small advantage in quoted purchase costs}
+
+Of 42 candidate test jumps, 5 lacked enough displayed size at an endpoint. Across the remaining 37 pairs, the rule waited six times and saved 0.117 bps versus buying immediately and 0.194 bps versus always waiting. The corresponding reductions were 0.0096 and 0.0155 USDT per 0.01 BTC purchase, before fees.
+
+\begin{figure}[!ht]
+
+\centering
+
+\includegraphics[width=.98\linewidth]{execution-timing.pdf}
+
+\caption{Matched quote-cost savings by benchmark and delay. Within each panel the event set and timing decisions are fixed. Positive values favor the timing rule.}
+
+\end{figure}
+
+Figure 1 shows that the rule beat both fixed policies on the pooled matched test sample after 50 ms was added. On matched validation events, however, the delayed rule cost 0.035 bps more than always waiting.
+
+\clearpage
+
+\section{Discussion and limitations}
+
+The prediction and execution results answer different questions. The first model estimates the direction of the next midpoint change. The timing rule estimates the size and sign of a difference between two asks at specified decision times. A forecast can be right about the midpoint and still be unhelpful for this purchase. That is why the timing rule must beat both fixed choices on the same events, independently of the Brier score.
+
+The pooled timing result does not mean waiting was better in general. The rule bought immediately on 31 of 37 eligible test events. On November 1 it never waited and therefore tied always buying now. The 50 ms validation result also cautions against treating a positive aggregate on the final dates as proof that the effect persists. The test has three sessions and events may be dependent within a session. The sample covers only first-of-month sessions, upward jumps, one spot venue, and a fixed order size.
+
+The replay uses displayed asks and displayed size, not orders sent to an exchange. It includes no verified fills, fees, price impact, or exit transactions. The 50 ms shift is a sensitivity assumption, not measured end-to-end latency. A first follow-up would lock the same rule and test it on new sessions before adding a model or changing the jump threshold. Reusing these dates after changing the rule would not provide a fresh holdout.
+
+\section{Conclusion}
+
+On the sampled BTC sessions, queue imbalance improved next-midpoint forecasts. A separately trained timing rule also reduced average quoted purchase costs relative to buying immediately or waiting one second on the three execution test dates. The cost savings were small and sensitive to the sample and the assumed delay. The study supports a narrower conclusion than a trading claim: information in the book can help price a specific entry decision, but the forecast and the decision need separate tests.
+
+\begin{thebibliography}{3}
+
+\bibitem{source1} Gould, Martin D., and Julius Bonart. 2016. \href{https://arxiv.org/abs/1512.03492}{\emph{Queue Imbalance as a One-Tick-Ahead Price Predictor in a Limit Order Book}}. Market Microstructure and Liquidity 2 (2): 1650006.
+
+\bibitem{source2} Liu, Fred, and Lars Stentoft. 2026. \href{https://doi.org/10.2139/ssrn.7758639}{\emph{Intraday Characteristics and the Cross-Section of Intraday Stock Returns}}. SSRN working paper, Section 7.2 and Table 13.
+
+\bibitem{source3} Tardis.dev. \href{https://docs.tardis.dev/historical-data-details/binance}{\emph{Binance Spot: Historical Data Details}}. Source of first-of-month top-of-book archives.
+
+\par\medskip\noindent Project materials: \href{https://github.com/drivera-b/the-cost-of-one-second/blob/main/research/paper_baseline/README.md}{\emph{frozen prediction results}}.
+
+\par\medskip\noindent Project materials: \href{https://github.com/drivera-b/the-cost-of-one-second/blob/main/docs/reproduce.md}{\emph{execution results and reproduction instructions}}.
+
+\end{thebibliography}
+
+\clearpage
+\appendix
+\section{Execution audit and session-level sensitivity}
+
+\subsection{Quote alignment in a synthetic replay}
+In the synthetic stream, the midpoint rises 6 bps over the first second.
+Figure~\ref{fig:synthetic-receipts} identifies the last quote received at or before each
+purchase cutoff. Both asks are 80 ms old and display 1 BTC, meeting the freshness and
+size criteria. The new ask at 1,015 ms is not available at the 1,000 ms cutoff.
+
+\begin{figure}[!ht]
+\centering
+\input{synthetic-timeline.tex}
+\caption{Receipt-time matching on invented quotes. Open squares mark receipts; ticks mark
+purchase cutoffs. The timeline shows elapsed time, not a price path or an executed trade.}
+\label{fig:synthetic-receipts}
+\end{figure}
+
+For 0.01 BTC, waiting costs 0.1500 USDT less at the original cutoffs. At the cutoffs shifted
+by 50 ms, the later receipts make waiting cost 0.1000 USDT more. This example shows how
+latency can change the comparison; the empirical results below use historical quotes.
+
+\subsection{Matched-sample results by session}
+Table~\ref{tab:day-costs} uses the 36 holdout events eligible at both delays. We shift the two
+purchase cutoffs by 50 ms without recomputing the rule's decisions.
+
+\begin{table}[!ht]
+\centering
+\caption{Average quote-cost savings (bps) by session on the matched holdout. Positive means
+the timing rule was cheaper than the named benchmark. The pooled row weights by event.}
+\label{tab:day-costs}
+\small
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+ & & \multicolumn{2}{c}{0 ms added} & \multicolumn{2}{c}{50 ms added}\\
+\cmidrule(lr){3-4}\cmidrule(l){5-6}
+Session (UTC) & Events & vs.\ Buy now & vs.\ Wait & vs.\ Buy now & vs.\ Wait\\
+\midrule
+September 1, 2026 & 11 & $+0.091$ & $+0.260$ & $0.000$ & $+0.162$\\
+October 1, 2026   & 21 & $+0.158$ & $+0.091$ & $+0.151$ & $+0.024$\\
+November 1, 2026  &  4 & $0.000$  & $+0.599$ & $0.000$ & $+0.782$\\
+\textbf{Pooled} & \textbf{36} & $+0.120$ & $+0.199$ & $+0.088$ & $+0.150$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Under the 50 ms delay, the rule improved on buying now only on October 1 and tied it on
+the other two dates. On the 85 matched validation events, the same delay reversed the
+contrast with always waiting, from $+0.126$ to $-0.035$ bps. The pooled holdout result
+therefore does not establish improvement across sessions.
+
+\end{document}

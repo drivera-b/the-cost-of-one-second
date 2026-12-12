@@ -1,0 +1,2 @@
+# Only the paper baseline's logistic fit and scorer use NumPy.
+numpy==2.3.1
